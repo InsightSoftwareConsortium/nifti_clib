@@ -4757,7 +4757,8 @@ nifti_image* nifti_convert_n1hdr2nim(nifti_1_header nhdr, const char * fname)
      }
    if( doswap ) {
       if ( g_opts.debug > 3 ) disp_nifti_1_header("-d ni1 pre-swap: ", &nhdr);
-      swap_nifti_header( &nhdr , ni_ver ) ;
+      if( ni_ver ) nifti_swap_as_nifti1(&nhdr);
+      else         nifti_swap_as_analyze((nifti_analyze75 *)&nhdr);
    }
 
    if ( g_opts.debug > 2 ) disp_nifti_1_header("-d nhdr2nim : ", &nhdr);
@@ -5038,7 +5039,7 @@ nifti_image* nifti_convert_n2hdr2nim(nifti_2_header nhdr, const char * fname)
 
    if( doswap ) {
       if ( g_opts.debug > 3 ) disp_nifti_2_header("-d n2 pre-swap: ", &nhdr);
-      swap_nifti_header( &nhdr , ni_ver ) ;
+      nifti_swap_as_nifti2(&nhdr);
    } else if ( g_opts.debug > 3 ) fprintf(stderr,"-- n2hdr2nim: no swap\n");
 
    if ( g_opts.debug > 2 ) disp_nifti_2_header("-d n2hdr2nim : ", &nhdr);
@@ -5388,7 +5389,8 @@ nifti_1_header * nifti_read_n1_hdr(const char * hname, int *swapped, int check)
 
    if( lswap ) {
       if ( g_opts.debug > 3 ) disp_nifti_1_header("-d nhdr pre-swap: ", &nhdr);
-      swap_nifti_header( &nhdr , NIFTI_VERSION(nhdr) ) ;
+      if( NIFTI_VERSION(nhdr) ) nifti_swap_as_nifti1(&nhdr);
+      else                      nifti_swap_as_analyze((nifti_analyze75 *)&nhdr);
    }
 
    if ( g_opts.debug > 2 ) disp_nifti_1_header("-d nhdr post-swap: ", &nhdr);
@@ -5491,7 +5493,7 @@ nifti_2_header * nifti_read_n2_hdr(const char * hname, int * swapped,
    lswap = NIFTI2_NEEDS_SWAP(nhdr);
    if( lswap ) {
       if ( g_opts.debug > 3 ) disp_nifti_2_header("-d n2hdr pre-swap: ", &nhdr);
-      swap_nifti_header( &nhdr , 2 );  /* use explicit version */
+      nifti_swap_as_nifti2(&nhdr);
    }
 
    if ( g_opts.debug > 2 ) disp_nifti_2_header("-d nhdr post-swap: ", &nhdr);
