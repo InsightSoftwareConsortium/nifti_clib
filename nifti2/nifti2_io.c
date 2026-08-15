@@ -7,6 +7,32 @@
 #include "nifti2_io.h"   /* typedefs, prototypes, macros, etc. */
 #include "nifti2_io_version.h"
 
+/* nifti_ckd_mul(&r, a, b): r = a * b, true when the product does not fit
+   in r, as C23 ckd_mul() */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L && \
+    defined(__has_include)
+#  if __has_include(<stdckdint.h>)
+#    include <stdckdint.h>
+#    define NIFTI_HAVE_CKD_MUL
+#  endif
+#endif
+#if defined(NIFTI_HAVE_CKD_MUL)
+#  define nifti_ckd_mul(r, a, b) ckd_mul((r), (a), (b))
+#elif defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 5)
+#  define nifti_ckd_mul(r, a, b) __builtin_mul_overflow((a), (b), (r))
+#else
+#  include <stdbool.h>
+static bool nifti_ckd_mul_i64(int64_t *r, int64_t a, int64_t b)
+{
+   bool ovf;
+   if( a > 0 ) ovf = b > 0 ? a > INT64_MAX / b : b < INT64_MIN / a;
+   else        ovf = b > 0 ? a < INT64_MIN / b : a != 0 && b < INT64_MAX / a;
+   *r = (int64_t)((uint64_t)a * (uint64_t)b);
+   return ovf;
+}
+#  define nifti_ckd_mul(r, a, b) nifti_ckd_mul_i64((r), (a), (b))
+#endif
+
 /*****===================================================================*****/
 /*****     Sample functions to deal with NIFTI-1,2 and ANALYZE files     *****/
 /*****...................................................................*****/
@@ -4717,6 +4743,7 @@ int disp_nifti_2_header( const char * info, const nifti_2_header * hp )
 *//*--------------------------------------------------------------------*/
 nifti_image* nifti_convert_n1hdr2nim(nifti_1_header nhdr, const char * fname)
 {
+   int64_t vsize;
    int   ii , doswap , ioff ;
    int   ni_ver , is_onefile ;
    nifti_image *nim;
@@ -4821,7 +4848,9 @@ nifti_image* nifti_convert_n1hdr2nim(nifti_1_header nhdr, const char * fname)
   nim->nw   = nim->dim[7] = nhdr.dim[7];
 
   for( ii=1, nim->nvox=1; ii <= nhdr.dim[0]; ii++ )
-     nim->nvox *= nhdr.dim[ii];
+     if( nifti_ckd_mul(&nim->nvox, nim->nvox, nhdr.dim[ii]) ){
+        free(nim); ERREX("dim[] overflows the voxel count");
+     }
 
   /**- set the type of data in voxels and how many bytes per voxel */
 
@@ -4829,6 +4858,12 @@ nifti_image* nifti_convert_n1hdr2nim(nifti_1_header nhdr, const char * fname)
 
   nifti_datatype_sizes( nim->datatype , &(nim->nbyper) , &(nim->swapsize) ) ;
   if( nim->nbyper == 0 ){ free(nim); ERREX("bad datatype"); }
+
+  /* nifti_get_volsize() multiplies these two */
+  if( nifti_ckd_mul(&vsize, nim->nvox, nim->nbyper) ||
+      vsize < 0 || (uint64_t)vsize > SIZE_MAX ){
+     free(nim); ERREX("dim[] and datatype overflow the volume size");
+  }
 
   /**- set the grid spacings */
 
@@ -5010,6 +5045,7 @@ nifti_image* nifti_convert_n1hdr2nim(nifti_1_header nhdr, const char * fname)
 *//*--------------------------------------------------------------------*/
 nifti_image* nifti_convert_n2hdr2nim(nifti_2_header nhdr, const char * fname)
 {
+   int64_t      vsize;
    int64_t      ii;
    int          doswap, ni_ver, is_onefile;
    int          byteOrder;
@@ -5099,7 +5135,9 @@ nifti_image* nifti_convert_n2hdr2nim(nifti_2_header nhdr, const char * fname)
   nim->nw   = nim->dim[7] = nhdr.dim[7];
 
   for( ii=1, nim->nvox=1; ii <= nhdr.dim[0]; ii++ )
-     nim->nvox *= nhdr.dim[ii];
+     if( nifti_ckd_mul(&nim->nvox, nim->nvox, nhdr.dim[ii]) ){
+        free(nim); ERREX("dim[] overflows the voxel count");
+     }
 
   /**- set the type of data in voxels and how many bytes per voxel */
 
@@ -5107,6 +5145,12 @@ nifti_image* nifti_convert_n2hdr2nim(nifti_2_header nhdr, const char * fname)
 
   nifti_datatype_sizes( nim->datatype , &(nim->nbyper) , &(nim->swapsize) ) ;
   if( nim->nbyper == 0 ){ free(nim); ERREX("bad datatype"); }
+
+  /* nifti_get_volsize() multiplies these two */
+  if( nifti_ckd_mul(&vsize, nim->nvox, nim->nbyper) ||
+      vsize < 0 || (uint64_t)vsize > SIZE_MAX ){
+     free(nim); ERREX("dim[] and datatype overflow the volume size");
+  }
 
   /**- set the grid spacings */
 
