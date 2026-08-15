@@ -3031,7 +3031,7 @@ int modify_field(void * basep, size_t baselen, field_s * field, const char * dat
                   return 1;
                }
                /* otherwise, we're good */
-               memcpy((char *)basep + field->offset + (size_t)fc * sizeof(fval), &fval,sizeof(fval));
+               ((float *)((char *)basep + field->offset))[fc] = fval;
                if( g_debug > 1 )
                   fprintf(stderr,"+d setting posn %d of '%s' to %f\n",
                           fc, field->name, fval);
@@ -4284,7 +4284,8 @@ nifti_image * nt_read_bricks(nt_opts * opts, const char * fname, int len, int * 
 
     /* now populate NBL (can be based only on len and nim) */
     NBL->nbricks = len;
-    NBL->bsize = (size_t)nim->nbyper * nim->nx * nim->ny * nim->nz;
+    NBL->bsize = (size_t)nim->nbyper * (size_t)nim->nx
+                * (size_t)nim->ny * (size_t)nim->nz;
     NBL->bricks = (void **)calloc((size_t)(NBL->nbricks), (size_t)(sizeof(void *)));
     if( !NBL->bricks ){
         fprintf(stderr,"** NRB: failed to alloc %d pointers\n",NBL->nbricks);
