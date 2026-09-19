@@ -11,6 +11,33 @@
 #include <errno.h>
 #include <limits.h>
 
+/* nifti_ckd_mul(&r, a, b): r = a * b, true when the product does not fit
+   in r, as C23 ckd_mul() */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L && \
+    defined(__has_include)
+#  if __has_include(<stdckdint.h>)
+#    include <stdckdint.h>
+#    define NIFTI_HAVE_CKD_MUL
+#  endif
+#endif
+#if defined(NIFTI_HAVE_CKD_MUL)
+#  define nifti_ckd_mul(r, a, b) ckd_mul((r), (a), (b))
+#elif defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 5)
+#  define nifti_ckd_mul(r, a, b) __builtin_mul_overflow((a), (b), (r))
+#else
+#  include <stdbool.h>
+static bool nifti_ckd_mul_size(size_t *r, size_t a, int64_t b)
+{
+   bool ovf;
+   if( b < 0 )                     ovf = a != 0;
+   else if( (uint64_t)b > SIZE_MAX ) ovf = a != 0;
+   else                            ovf = b != 0 && a > SIZE_MAX / (size_t)b;
+   *r = a * (size_t)b;
+   return ovf;
+}
+#  define nifti_ckd_mul(r, a, b) nifti_ckd_mul_size((r), (a), (b))
+#endif
+
 /*****===================================================================*****/
 /*****     Sample functions to deal with NIFTI-1 and ANALYZE files       *****/
 /*****...................................................................*****/
@@ -3676,6 +3703,7 @@ int disp_nifti_1_header( const char * info, const nifti_1_header * hp )
 nifti_image* nifti_convert_nhdr2nim(struct nifti_1_header nhdr,
                                     const char * fname)
 {
+   size_t  vsize;
    int   ii , doswap , ioff ;
    int   is_nifti , is_onefile ;
    nifti_image *nim;
@@ -3780,7 +3808,9 @@ nifti_image* nifti_convert_nhdr2nim(struct nifti_1_header nhdr,
   nim->nw   = nim->dim[7] = nhdr.dim[7];
 
   for( ii=1, nim->nvox=1; ii <= nhdr.dim[0]; ii++ )
-     nim->nvox *= nhdr.dim[ii];
+     if( nifti_ckd_mul(&nim->nvox, nim->nvox, nhdr.dim[ii]) ){
+        free(nim); ERREX("dim[] overflows the voxel count");
+     }
 
   /**- set the type of data in voxels and how many bytes per voxel */
 
@@ -3788,6 +3818,11 @@ nifti_image* nifti_convert_nhdr2nim(struct nifti_1_header nhdr,
 
   nifti_datatype_sizes( nim->datatype , &(nim->nbyper) , &(nim->swapsize) ) ;
   if( nim->nbyper == 0 ){ free(nim); ERREX("bad datatype"); }
+
+  /* nifti_get_volsize() multiplies these two */
+  if( nifti_ckd_mul(&vsize, nim->nvox, nim->nbyper) ){
+     free(nim); ERREX("dim[] and datatype overflow the volume size");
+  }
 
   /**- set the grid spacings */
 
