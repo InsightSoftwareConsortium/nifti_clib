@@ -416,6 +416,8 @@ static const nifti_type_ele nifti_type_list[] = {
 /*---------------------------------------------------------------------------*/
 /* prototypes for internal functions - not part of exported library          */
 
+static int  nifti_fileexists(const char* fname);
+
 /* extension routines */
 static int  nifti_read_extensions( nifti_image *nim, znzFile fp, int remain );
 static int  nifti_read_next_extension( nifti1_extension * nex, nifti_image *nim,                                       int remain, znzFile fp );
@@ -2489,7 +2491,7 @@ size_t nifti_get_volsize(const nifti_image *nim)
 
     \return 1 on existence, 0 otherwise
 *//*--------------------------------------------------------------------*/
-int nifti_fileexists(const char* fname)
+static int nifti_fileexists(const char* fname)
 {
    znzFile fp;
    fp = znzopen( fname , "rb" , nifti_is_gzfile(fname) ) ;
