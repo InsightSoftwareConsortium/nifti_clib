@@ -292,34 +292,4 @@ int znzgetc(znzFile file)
   return fgetc(file->nzfptr);
 }
 
-#if !defined (WIN32)
-int znzprintf(znzFile stream, const char *format, ...)
-{
-  int retval=0;
-  char *tmpstr;
-  va_list va;
-  if (stream==NULL) { return 0; }
-  va_start(va, format);
-#ifdef HAVE_ZLIB
-  if (stream->zfptr!=NULL) {
-    size_t size;  /* local to HAVE_ZLIB block */
-    size = strlen(format) + 1000000;  /* overkill I hope */
-    tmpstr = (char *)calloc(1, size);
-    if( tmpstr == NULL ){
-       fprintf(stderr,"** ERROR: znzprintf failed to alloc %zu bytes\n", size);
-       return retval;
-    }
-    vsprintf(tmpstr,format,va);
-    retval=gzprintf(stream->zfptr,"%s",tmpstr);
-    free(tmpstr);
-  } else
-#endif
-  {
-   retval=vfprintf(stream->nzfptr,format,va);
-  }
-  va_end(va);
-  return retval;
-}
-#endif
-
 #endif

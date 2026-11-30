@@ -150,10 +150,6 @@ ZNZ_API char * znzgets(char* str, int size, znzFile file);
 ZNZ_API int znzputc(int c, znzFile file);
 
 ZNZ_API int znzgetc(znzFile file);
-
-#if !defined(WIN32)
-ZNZ_API int znzprintf(znzFile stream, const char *format, ...);
-#endif
 #endif
 
 /*=================*/
