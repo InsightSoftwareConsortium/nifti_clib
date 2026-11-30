@@ -80,8 +80,8 @@ int ax_show_text_data   (FILE * fp, afni_xml_t * ax, int depth);
 int ax_show_names       (FILE * fp, afni_xml_t * ax, int depth);
 
 /* stream */
-int          close_stream        (FILE * fp);
-FILE       * open_write_stream   (const char * fname);
+int          close_stream        (FILE * fp, int owned);
+FILE       * open_write_stream   (const char * fname, int * owned);
 
 /* ----------------------------------------------------------------- */
 int main(int argc, const char * argv[])
@@ -204,7 +204,7 @@ int disp_cifti_extension(nifti_image * nim, opts_t * opts)
 {
    nifti1_extension * ext;
    FILE             * fp;
-   int                ind;
+   int                ind, owned, rv = 0;
 
    if(gopt.verb > 1)
       fprintf(stderr,"-- displaying CIFTI extension to %s\n",
@@ -215,31 +215,30 @@ int disp_cifti_extension(nifti_image * nim, opts_t * opts)
    for( ind = 0; ind < nim->num_ext; ind++ )
       if( ext->ecode == NIFTI_ECODE_CIFTI ) break;
 
-   fp = open_write_stream(opts->fout);
+   fp = open_write_stream(opts->fout, &owned);
    if( ext && ext->ecode != NIFTI_ECODE_CIFTI ) {
       fprintf(fp, "** no CIFTI extension in %s\n",nim->fname?nim->fname:"NULL");
-      return 1;
-   }
-
-   if(ext) {
+      rv = 1;
+   } else if(ext) {
      fprintf(fp, "%.*s\n", ext->esize-8, ext->edata);
    }
 
    /* possibly close file */
-   close_stream(fp);
+   close_stream(fp, owned);
 
-   return 0;
+   return rv;
 }
 
 int eval_cifti_extension(afni_xml_t * ax, opts_t * opts)
 {
    FILE * fp;
+   int    owned;
 
    if(gopt.verb > 1)
       fprintf(stderr,"-- evaluating CIFTI extension to %s\n",
               opts->fout ? opts->fout : "DEFAULT" );
 
-   fp = open_write_stream(opts->fout);
+   fp = open_write_stream(opts->fout, &owned);
    axml_set_wstream(fp);
 
    if( opts->verb > 1 ) fprintf(stderr, "-- recursive eval from %s\n",
@@ -267,16 +266,18 @@ int eval_cifti_extension(afni_xml_t * ax, opts_t * opts)
       axml_recur(ax_show_names, ax);
 
    /* possibly close file */
-   close_stream(fp);
+   close_stream(fp, owned);
 
    return 0;
 }
 
 /* look for stdin/stdout */
-FILE * open_write_stream(const char * fname)
+/* *owned is set when the stream is a file opened here, for close_stream() */
+FILE * open_write_stream(const char * fname, int * owned)
 {
    FILE * fp = NULL;
 
+   *owned = 0;
    if      ( ! fname )                   fp = stdout;
    else if ( ! strcmp(fname, "stdout") ) fp = stdout;
    else if ( ! strcmp(fname, "-")      ) fp = stdout;
@@ -284,19 +285,18 @@ FILE * open_write_stream(const char * fname)
    else {
       fp = fopen(fname, "w");
       if( !fp ) fprintf(stderr,"** failed to open '%s' for writing\n", fname);
+      else      *owned = 1;
    }
 
    return fp;
 }
 
 /* look for stdin/stdout (do not close them) */
-int close_stream(FILE * fp)
+int close_stream(FILE * fp, int owned)
 {
    if( !fp ) return 1;
 
-   if( fp == stdin || fp == stdout || fp == stderr ) return 0;
-
-   fclose(fp);
+   if( owned ) fclose(fp);
 
    return 0;
 }
