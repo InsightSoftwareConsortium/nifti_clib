@@ -1,3 +1,5 @@
+# CTest dashboard script run by .github/workflows/build.yml; a manual run
+# needs the environment variables that workflow sets.
 
 # set_from_env
 # ------------
@@ -55,17 +57,20 @@ if(NOT CTEST_BUILD_NAME)
     set(branch "-$ENV{SYSTEM_PULLREQUEST_SOURCEBRANCH}")
     set(dashboard_git_branch "$ENV{SYSTEM_PULLREQUEST_SOURCEBRANCH}")
     set(dashboard_model "Experimental")
-  elseif(ENV{BUILD_SOURCEBRANCHNAME} STREQUAL "master")
+  elseif("$ENV{BUILD_SOURCEBRANCHNAME}" STREQUAL "master")
     set(branch "-master")
     set(dashboard_git_branch "$ENV{BUILD_SOURCEBRANCHNAME}")
     set(dashboard_model "Continuous")
-  elseif(ENV{BUILD_SOURCEBRANCHNAME} STREQUAL "nightly-master")
+  elseif("$ENV{BUILD_SOURCEBRANCHNAME}" STREQUAL "nightly-master")
     set(branch "-nightly-master")
     set(dashboard_git_branch "$ENV{BUILD_SOURCEBRANCHNAME}")
     set(dashboard_model "Nightly")
   else()
-    set(branch "-master")
-    set(dashboard_git_branch "master")
+    set(dashboard_git_branch "$ENV{BUILD_SOURCEBRANCHNAME}")
+    if(NOT dashboard_git_branch)
+      set(dashboard_git_branch "master")
+    endif()
+    set(branch "-${dashboard_git_branch}")
     set(dashboard_model "Experimental")
   endif()
 
