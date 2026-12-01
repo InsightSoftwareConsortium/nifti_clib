@@ -13,11 +13,12 @@
 #   ninja -C build-census -k 0 2>&1 | tee census.log
 #   grep -oE '\[-W[a-z0-9-]+\]' census.log | sort | uniq -c | sort -rn
 #
-# Warnings are NOT errors by default; set NIFTI_WARNINGS_AS_ERRORS=ON to
-# make CI fail on them.
+# The set is OFF by default, so a project that embeds nifti_clib (ITK,
+# for one) keeps its own compile flags.  CI turns it on with
+# -DNIFTI_ENABLE_WARNINGS=ON; NIFTI_WARNINGS_AS_ERRORS=ON makes it fail.
 #
 
-option(NIFTI_ENABLE_WARNINGS "Enable the project's compiler warning set" ON)
+option(NIFTI_ENABLE_WARNINGS "Enable the project's compiler warning set" OFF)
 option(NIFTI_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 mark_as_advanced(NIFTI_ENABLE_WARNINGS NIFTI_WARNINGS_AS_ERRORS)
 
