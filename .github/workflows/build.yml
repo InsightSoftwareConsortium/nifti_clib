@@ -86,7 +86,7 @@ jobs:
       AGENT_BUILDDIRECTORY: ${{ github.workspace }}/NIFTIworkspace
       BUILD_SOURCESDIRECTORY: ${{ github.workspace }}
       SYSTEM_PULLREQUEST_SOURCEBRANCH: ${{ github.head_ref }}
-      BUILD_SOURCEBRANCHNAME: ${{ github.head_ref }}
+      BUILD_SOURCEBRANCHNAME: ${{ github.head_ref || github.ref_name }}
       BUILD_BUILDID: ${{ github.run_id }}
       SYSTEM_PULLREQUEST_PULLREQUESTNUMBER: ${{ github.event.pull_request.number }}
       CTEST_SCRIPT_DIRECTORY: ${{ github.workspace }}/cmake
