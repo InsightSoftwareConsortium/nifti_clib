@@ -4012,7 +4012,7 @@ int modify_field(void * basep, size_t baselen, field_s * field, const char * dat
 
          case NT_DT_STRING:
          {
-            assert(field->offset + field->len <= baselen); (void)baselen;
+            assert((size_t)field->offset + (size_t)field->len <= baselen); (void)baselen;
             char * dest = (char *)basep + field->offset;
             nchars = dataLength;
             strncpy(dest, data, field->len);
