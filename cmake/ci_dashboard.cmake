@@ -21,8 +21,8 @@ function(set_from_env var env_var)
   endif()
 endfunction()
 
-set_from_env(CTEST_SITE "TRAVIS_APP_HOST" REQUIRED)
-set(CTEST_SITE "travis.${CTEST_SITE}")
+set_from_env(CTEST_SITE "RUNNER_NAME" DEFAULT "local")
+set(CTEST_SITE "ci.${CTEST_SITE}")
 set(CTEST_UPDATE_VERSION_ONLY 1)
 
 # https://gitlab.kitware.com/cmake/community/wikis/doc/ctest/Scripting-Of-CTest
@@ -76,7 +76,7 @@ if(NOT CTEST_BUILD_NAME)
   endif()
 
   set(CTEST_BUILD_NAME
-    "$ENV{BLDPREFIX}_$ENV{TRAVIS_OS_NAME}-$ENV{BUILD_BUILDID}_${pr}_${branch}")
+    "$ENV{BLDPREFIX}_$ENV{RUNNER_OS}-$ENV{BUILD_BUILDID}_${pr}_${branch}")
 endif()
 
 set(dashboard_cache "
