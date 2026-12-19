@@ -3285,6 +3285,13 @@ int act_disp_nims( nt_opts * opts )
 }
 
 
+/* a 348 byte header is NIFTI-1, or ANALYZE 7.5 when it has no magic */
+static void nt_swap_hdr1(nifti_1_header * h, int is_nifti)
+{
+   if( is_nifti ) nifti_swap_as_nifti1(h);
+   else           nifti_swap_as_analyze((nifti_analyze75 *)h);
+}
+
 /*----------------------------------------------------------------------
  * - read header
  * - modify header (assuming nifti-1 format)
@@ -3392,7 +3399,7 @@ int act_mod_hdrs( nt_opts * opts )
          nifti_image_free(nim);
       }
       else if ( swap )
-         swap_nifti_header(nhdr, NIFTI_VERSION(*nhdr));
+         nt_swap_hdr1(nhdr, NIFTI_VERSION(*nhdr));
 
       /* if all is well, overwrite header in fname dataset */
       (void)write_hdr_to_file(nhdr, fname); /* errors printed in function */
@@ -3513,7 +3520,7 @@ int act_mod_hdr2s( nt_opts * opts )
          nifti_image_free(nim);
       }
       else if ( swap )
-         swap_nifti_header(nhdr, NIFTI_VERSION(*nhdr));
+         nifti_swap_as_nifti2(nhdr);
 
       /* if all is well, overwrite header in fname dataset */
       (void)write_hdr2_to_file(nhdr, fname); /* errors printed in function */
@@ -3574,7 +3581,7 @@ int act_swap_hdrs( nt_opts * opts )
          if( nifti_hdr2_looks_good(n2hdr) ) {
             /* if in debug mode, swap and display before failing */
             if( g_debug > 1 ) {
-                swap_nifti_header(n2hdr, 2);
+                nifti_swap_as_nifti2(n2hdr);
                 disp_field("\nswapped NIFTI-2 header:\n",
                            g_hdr2_fields, n2hdr, NT_HDR2_NUM_FIELDS, 1);
             }
@@ -3600,22 +3607,22 @@ int act_swap_hdrs( nt_opts * opts )
       if( ! swap ) {    /* if not yet swapped, do as the user requested */
 
          if( opts->swap_old ) old_swap_nifti_header(nhdr, NIFTI_VERSION(*nhdr));
-         else                 swap_nifti_header(nhdr, opts->swap_ana ? 0 : 1);
+         else                 nt_swap_hdr1(nhdr, !opts->swap_ana);
 
       } else {          /* swapped already: if not correct, need to undo */
 
          /* if swapped the wrong way, undo and swap as the user requested */
          if ( opts->swap_ana && NIFTI_VERSION(*nhdr) ) {
             /* want swapped as ANALYZE, but was swapped as NIFTI */
-            swap_nifti_header(nhdr, 1);  /* undo NIFTI */
-            swap_nifti_header(nhdr, 0);  /* swap ANALYZE */
+            nifti_swap_as_nifti1(nhdr);                      /* undo NIFTI */
+            nifti_swap_as_analyze((nifti_analyze75 *)nhdr);  /* swap ANALYZE */
          } else if( opts->swap_hdr && !NIFTI_VERSION(*nhdr) ) {
             /* want swapped as NIFTI, but was swapped as ANALYZE */
-            swap_nifti_header(nhdr, 0);  /* undo ANALYZE */
-            swap_nifti_header(nhdr, 1);  /* swap NIFTI */
+            nifti_swap_as_analyze((nifti_analyze75 *)nhdr);  /* undo ANALYZE */
+            nifti_swap_as_nifti1(nhdr);                      /* swap NIFTI */
          } else if ( opts->swap_old ) {
             /* undo whichever was done and apply the old way */
-            swap_nifti_header(nhdr, NIFTI_VERSION(*nhdr));
+            nt_swap_hdr1(nhdr, NIFTI_VERSION(*nhdr));
             old_swap_nifti_header(nhdr, NIFTI_VERSION(*nhdr));
          }
 
