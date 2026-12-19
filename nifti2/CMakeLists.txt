@@ -220,6 +220,10 @@ if(NIFTI_BUILD_TESTING AND NIFTI_BUILD_APPLICATIONS)
                         PROPERTIES PASS_REGULAR_EXPRESSION "dim\\[\\] overflows the voxel count" )
   set_tests_properties( ${TEST_PREFIX}_tool_reject_volsize_overflow ${TEST_PREFIX}_tool_reject_volsize_overflow_n2
                         PROPERTIES PASS_REGULAR_EXPRESSION "dim\\[\\] and datatype overflow the volume size" )
+  # A pass regex ignores the exit code, so sanitizer output must fail these explicitly.
+  set_tests_properties( ${TEST_PREFIX}_tool_reject_nvox_overflow_n1 ${TEST_PREFIX}_tool_reject_nvox_overflow_n2
+                        ${TEST_PREFIX}_tool_reject_volsize_overflow ${TEST_PREFIX}_tool_reject_volsize_overflow_n2
+                        PROPERTIES FAIL_REGULAR_EXPRESSION "runtime error|Sanitizer|leaked in" )
 
   unset(TEST_SUFFIX)
   unset(TEST_PREFIX)
