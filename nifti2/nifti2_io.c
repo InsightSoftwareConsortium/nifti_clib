@@ -439,9 +439,27 @@ static char const * const gni2_history[] =
 
 static const char gni_version[] = NIFTI2_IO_SOURCE_VERSION " (16 Jun, 2022)";
 
+/* global options are read by image I/O and set by the public setters, which
+ * may run on different threads.  Use atomic fields where C11 atomics exist
+ * (the public nifti_global_options type in the header is unchanged). */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_ATOMICS__)
+# include <stdatomic.h>
+# define NIFTI_GOPT_T _Atomic int
+#else
+# define NIFTI_GOPT_T int
+#endif
+
+typedef struct {
+        NIFTI_GOPT_T debug;            /* debug level */
+        NIFTI_GOPT_T skip_blank_ext;   /* skip extender if no extensions */
+        NIFTI_GOPT_T allow_upper_fext; /* allow uppercase file extensions */
+        NIFTI_GOPT_T alter_cifti;      /* alter CIFTI dims to use nx,t,u,v */
+        NIFTI_GOPT_T fix_floats;       /* replace non-finite data with 0 */
+} nifti_global_opts_t;
+
 /*! global nifti options structure - init with defaults */
 /*  see 'option accessor functions'                     */
-static nifti_global_options g_opts = {
+static nifti_global_opts_t g_opts = {
         1, /* debug level                                         */
         0, /* skip_blank_ext    - skip extender if no extensions  */
         1, /* allow_upper_fext  - allow uppercase file extensions */
