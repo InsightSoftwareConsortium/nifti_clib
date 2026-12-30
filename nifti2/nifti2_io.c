@@ -3809,6 +3809,12 @@ char * nifti_findhdrname(const char* fname)
       return hdrname;
    }
    #else
+   /**- the header of an .img.gz file is the .hdr.gz one, if that exists */
+   if (efirst == 0 && nifti_is_gzfile(fname)) {
+      strcat(hdrname,extzip);
+      if (nifti_fileexists(hdrname)) { free(basename); return hdrname; }
+      hdrname[strlen(hdrname)-strlen(extzip)] = '\0';
+   }
    if (nifti_fileexists(hdrname)) { free(basename); return hdrname; }
    #endif
 #ifdef HAVE_ZLIB
@@ -3900,6 +3906,12 @@ char * nifti_findimgname(const char* fname , int nifti_type)
 
       strcpy(imgname,basename);
       strcat(imgname,elist[first]);
+      /**- the uncompressed file can be a different dataset, so .gz first */
+      if (nifti_is_gzfile(fname)) {
+         strcat(imgname,extzip);
+         if (nifti_fileexists(imgname)) { free(basename); return imgname; }
+         imgname[strlen(imgname)-strlen(extzip)] = '\0';
+      }
       if (nifti_fileexists(imgname)) { free(basename); return imgname; }
 #ifdef HAVE_ZLIB  /* then also check for .gz */
       strcat(imgname,extzip);
