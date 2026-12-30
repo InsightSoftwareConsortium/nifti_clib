@@ -127,6 +127,11 @@ if(NIFTI_BUILD_TESTING AND NIFTI_BUILD_APPLICATIONS)
               COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:${TOOL_NAME}>
                       -DDIR=${CMAKE_CURRENT_BINARY_DIR}/ambig1
                       -P ${PROJECT_SOURCE_DIR}/cmake/test_ambiguous_hdrname.cmake )
+  else()
+    add_test( NAME ${TEST_PREFIX}_same_basename
+              COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:${TOOL_NAME}>
+                      -DDIR=${CMAKE_CURRENT_BINARY_DIR}/same_basename1
+                      -P ${PROJECT_SOURCE_DIR}/cmake/test_same_basename.cmake )
   endif()
 
   #add_test( NAME ${TEST_PREFIX}_tool_copy_collapsed_image /bin/sh ${NIFTI_SOURCE_DIR}/niftilib/rmthenrun cci_zn1.nii COMMAND $<TARGET_FILE:${TOOL_NAME}> -cci 2 2 2 -1 -1 -1 -1 -prefix cci_zn1.nii -infile ${CMAKE_CURRENT_BINARY_DIR}/zn1.nii.gz )

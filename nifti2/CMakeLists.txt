@@ -119,6 +119,11 @@ if(NIFTI_BUILD_TESTING AND NIFTI_BUILD_APPLICATIONS)
               COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:${TOOL_NAME}>
                       -DDIR=${CMAKE_CURRENT_BINARY_DIR}/ambig
                       -P ${PROJECT_SOURCE_DIR}/cmake/test_ambiguous_hdrname.cmake )
+  else()
+    add_test( NAME ${TEST_PREFIX}_same_basename
+              COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:${TOOL_NAME}>
+                      -DDIR=${CMAKE_CURRENT_BINARY_DIR}/same_basename
+                      -P ${PROJECT_SOURCE_DIR}/cmake/test_same_basename.cmake )
   endif()
 
   set_tests_properties(${TEST_PREFIX}_tool_check_hdr PROPERTIES LABELS NEEDS_DATA)
