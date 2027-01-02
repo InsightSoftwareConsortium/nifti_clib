@@ -6809,7 +6809,7 @@ nifti_image *nifti_image_from_ascii( const char *str, int * bytes_read )
 
    /* do miscellaneous checking and cleanup */
 
-   if( nim->ndim <= 0 ){ nifti_image_free(nim); return NULL; } /* bad! */
+   if( nim->ndim <= 0 || nim->ndim > 7 ){ nifti_image_free(nim); return NULL; } /* bad! */
 
    nifti_datatype_sizes( nim->datatype, &(nim->nbyper), &(nim->swapsize) );
    if( nim->nbyper == 0 ){ nifti_image_free(nim); return NULL; } /* bad! */

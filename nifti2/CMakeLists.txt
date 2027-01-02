@@ -211,6 +211,12 @@ if(NIFTI_BUILD_TESTING AND NIFTI_BUILD_APPLICATIONS)
       endif()
   endif()
 
+  # dim[] holds at most 7 dimensions.
+  add_test( NAME ${TEST_PREFIX}_tool_reject_ndim_ascii COMMAND $<TARGET_FILE:${TOOL_NAME}> -disp_nim -infiles ${PROJECT_SOURCE_DIR}/niftilib/testdata/ascii_ndim.nia )
+  set_tests_properties( ${TEST_PREFIX}_tool_reject_ndim_ascii
+                        PROPERTIES PASS_REGULAR_EXPRESSION "failed nifti_image_from_ascii"
+                        FAIL_REGULAR_EXPRESSION "runtime error|Sanitizer|leaked in" )
+
   # Dimensions whose product overflows the voxel count are refused.
   add_test( NAME ${TEST_PREFIX}_tool_reject_nvox_overflow_n1 COMMAND $<TARGET_FILE:${TOOL_NAME}> -disp_nim -infiles ${PROJECT_SOURCE_DIR}/niftilib/testdata/n1_overflow.nii )
   add_test( NAME ${TEST_PREFIX}_tool_reject_nvox_overflow_n2 COMMAND $<TARGET_FILE:${TOOL_NAME}> -disp_nim -infiles ${CMAKE_CURRENT_LIST_DIR}/testdata/n2_overflow.nii )
