@@ -174,18 +174,21 @@ if(NIFTI_BUILD_TESTING AND NIFTI_BUILD_APPLICATIONS)
   # The same guards in the NIFTI-1 library, reached through nifti1_tool.
   add_test( NAME ${TEST_PREFIX}_tool_reject_nvox_overflow COMMAND $<TARGET_FILE:${TOOL_NAME}> -disp_nim -infiles ${CMAKE_CURRENT_LIST_DIR}/testdata/n1_overflow.nii )
   add_test( NAME ${TEST_PREFIX}_tool_reject_volsize_overflow COMMAND $<TARGET_FILE:${TOOL_NAME}> -disp_nim -infiles ${CMAKE_CURRENT_LIST_DIR}/testdata/n1_volsize.nii )
-  set_tests_properties( ${TEST_PREFIX}_tool_reject_nvox_overflow
+  add_test( NAME ${TEST_PREFIX}_tool_reject_nvox_overflow_ascii COMMAND $<TARGET_FILE:${TOOL_NAME}> -disp_nim -infiles ${CMAKE_CURRENT_LIST_DIR}/testdata/ascii_overflow.nia )
+  add_test( NAME ${TEST_PREFIX}_tool_reject_volsize_overflow_ascii COMMAND $<TARGET_FILE:${TOOL_NAME}> -disp_nim -infiles ${CMAKE_CURRENT_LIST_DIR}/testdata/ascii_volsize.nia )
+  set_tests_properties( ${TEST_PREFIX}_tool_reject_nvox_overflow ${TEST_PREFIX}_tool_reject_nvox_overflow_ascii
                         PROPERTIES PASS_REGULAR_EXPRESSION "dim\\[\\] overflows the voxel count" )
-  set_tests_properties( ${TEST_PREFIX}_tool_reject_volsize_overflow
+  set_tests_properties( ${TEST_PREFIX}_tool_reject_volsize_overflow ${TEST_PREFIX}_tool_reject_volsize_overflow_ascii
                         PROPERTIES PASS_REGULAR_EXPRESSION "dim\\[\\] and datatype overflow the volume size" )
-  # A 32-bit size_t overflows the voxel count first, so this volume is
+  # A 32-bit size_t overflows the voxel count first, so these volumes are
   # refused before the volume-size check.
   if(CMAKE_SIZEOF_VOID_P EQUAL 4)
-    set_tests_properties( ${TEST_PREFIX}_tool_reject_volsize_overflow PROPERTIES
+    set_tests_properties( ${TEST_PREFIX}_tool_reject_volsize_overflow ${TEST_PREFIX}_tool_reject_volsize_overflow_ascii PROPERTIES
                           PASS_REGULAR_EXPRESSION "dim\\[\\] and datatype overflow the volume size|dim\\[\\] overflows the voxel count" )
   endif()
   # A pass regex ignores the exit code, so sanitizer output must fail these explicitly.
   set_tests_properties( ${TEST_PREFIX}_tool_reject_nvox_overflow ${TEST_PREFIX}_tool_reject_volsize_overflow
+                        ${TEST_PREFIX}_tool_reject_nvox_overflow_ascii ${TEST_PREFIX}_tool_reject_volsize_overflow_ascii
                         PROPERTIES FAIL_REGULAR_EXPRESSION "runtime error|Sanitizer|leaked in" )
 
   unset(TEST_SUFFIX)
