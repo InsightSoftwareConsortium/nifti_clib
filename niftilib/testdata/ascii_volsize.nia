@@ -1,0 +1,15 @@
+<nifti_image
+  nifti_type = 'NIFTI-1A'
+  header_filename = 'ascii_volsize.nia'
+  image_filename = 'ascii_volsize.nia'
+  ndim = '3'
+  nx = '1073741824'
+  ny = '1073741824'
+  nz = '4'
+  dx = '1'
+  dy = '1'
+  dz = '1'
+  datatype = '64'
+  datatype_name = 'FLOAT64'
+  byteorder = 'LSB_FIRST'
+/>

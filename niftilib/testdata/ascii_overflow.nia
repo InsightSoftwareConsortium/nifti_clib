@@ -1,0 +1,15 @@
+<nifti_image
+  nifti_type = 'NIFTI-1A'
+  header_filename = 'ascii_overflow.nia'
+  image_filename = 'ascii_overflow.nia'
+  ndim = '3'
+  nx = '51228'
+  ny = '10827767'
+  nz = '33256261'
+  dx = '1'
+  dy = '1'
+  dz = '1'
+  datatype = '16'
+  datatype_name = 'FLOAT32'
+  byteorder = 'LSB_FIRST'
+/>

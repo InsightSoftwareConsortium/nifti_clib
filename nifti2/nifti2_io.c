@@ -8826,6 +8826,7 @@ nifti_image *nifti_image_from_ascii( const char *str, int * bytes_read )
 {
    char lhs[1024] , rhs[1024] ;
    int ii , spos, nn ;
+   int64_t vsize ;
    nifti_image *nim ;              /* will be output */
 
    if( str == NULL || *str == '\0' ) return NULL ;  /* bad input!? */
@@ -8986,7 +8987,7 @@ nifti_image *nifti_image_from_ascii( const char *str, int * bytes_read )
 
    /* do miscellaneous checking and cleanup */
 
-   if( nim->ndim <= 0 ){ nifti_image_free(nim); return NULL; } /* bad! */
+   if( nim->ndim <= 0 || nim->ndim > 7 ){ nifti_image_free(nim); return NULL; } /* bad! */
 
    nifti_datatype_sizes( nim->datatype, &(nim->nbyper), &(nim->swapsize) );
    if( nim->nbyper == 0 ){ nifti_image_free(nim); return NULL; } /* bad! */
@@ -9000,8 +9001,18 @@ nifti_image *nifti_image_from_ascii( const char *str, int * bytes_read )
    nim->dim[6] = nim->nv ; nim->pixdim[6] = nim->dv ;
    nim->dim[7] = nim->nw ; nim->pixdim[7] = nim->dw ;
 
-   nim->nvox = (int64_t)nim->nx * nim->ny * nim->nz
-                      * nim->nt * nim->nu * nim->nv * nim->nw ;
+   for( ii=1, nim->nvox=1; ii <= 7; ii++ )
+      if( nifti_ckd_mul_i64(&nim->nvox, nim->nvox, nim->dim[ii]) ){
+         fprintf(stderr,"** NIFA: dim[] overflows the voxel count\n");
+         nifti_image_free(nim); return NULL;
+      }
+
+   /* nifti_get_volsize() multiplies these two */
+   if( nifti_ckd_mul_i64(&vsize, nim->nvox, nim->nbyper) ||
+       vsize < 0 || (uint64_t)vsize > SIZE_MAX ){
+      fprintf(stderr,"** NIFA: dim[] and datatype overflow the volume size\n");
+      nifti_image_free(nim); return NULL;
+   }
 
    if( nim->qform_code > 0 )
      nim->qto_xyz = nifti_quatern_to_dmat44(
